@@ -322,8 +322,8 @@ unittest {
     import std.stdio : writeln;
 
     ubyte[CONSTANT.KEYBYTES] key;
-    for (int i = 0; i < CONSTANT.KEYBYTES; i++)
-        key[i] = cast(ubyte)i;
+    foreach (i, ref x; key)
+        x = cast(ubyte)i;
 
     // hashes is taken from https://blake2.net/blake2s-test.txt
     const hashes = [

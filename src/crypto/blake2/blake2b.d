@@ -346,8 +346,8 @@ unittest
     assert(Base64.encode(hash) == "KCSJZ9yJ/b2up0y5nO7FzU4GVH8JW4PTHppYC7c5pTnAd6KV73aw716Lg6vnpfgtSGOVZr7Oz6a4DJ7EpqgIiQ==");
 
     ubyte[CONSTANT.KEYBYTES] key;
-    for(int i = 0; i < CONSTANT.KEYBYTES; i++)
-        key[i] = cast(ubyte)i;
+    foreach (i, ref x; key)
+        x = cast(ubyte)i;
 
     // These values were taken from https://blake2.net/blake2b-test.txt
     const hashes = [
