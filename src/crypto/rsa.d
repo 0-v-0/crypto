@@ -1,5 +1,12 @@
 module crypto.rsa;
 
+version (D_BetterC)
+{
+    // RSA requires GC (std.bigint, std.base64, std.typecons), not available in betterC
+}
+else
+{
+
 import std.bigint;
 import std.bitmanip;
 import std.datetime;
@@ -449,4 +456,5 @@ For bitcoin, the hash function used by such cryptographic systems, it needs to h
     ubyte[] db = RSA.encrypt(pri_key, sb, true);
     sb = RSA.decrypt(pub_key, db, true);
     assert(cast(string) sb == data);
+}
 }

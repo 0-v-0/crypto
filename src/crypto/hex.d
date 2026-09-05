@@ -128,7 +128,7 @@ if (isIntegral!T && T.sizeof <= 4)
         else
             return cast(T[]) hexStrImpl!dchar(hexData);
     }
-    else assert(0, "Invalid input string format in " ~ __FUNCTION__);
+    else assert(0);
 }
 
 ///

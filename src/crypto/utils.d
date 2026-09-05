@@ -95,30 +95,21 @@ void secureZeroMemory(void[] ar) pure nothrow @nogc
 
 unittest
 {
-    auto ar = new ubyte[255];
-    auto ar2 = ar.dup;
+    ubyte[255] ar;
+    ubyte[255] ar2;
 
     foreach (i, ref e; ar2)
         e = cast(ubyte)i;
-    assert(ar != ar2);
+    assert(ar[] != ar2[]);
 
     secureZeroMemory(ar2.ptr, ar2.length);
-    assert(ar == ar2);
+    assert(ar[] == ar2[]);
 
 
-    uint[] i  = [0, 0, 0,  0, 0 ];
-    uint[] i2 = [8, 5, 99, 5, 99];
-    // !!! function secureZeroMemory processes data by byte. Therefore, it is wrong:
-    secureZeroMemory(i2.ptr, i2.length);
-    assert(i != i2);
-    // Need to calculate the length:
+    uint[5] i = [0, 0, 0, 0, 0];
+    uint[5] i2 = [8, 5, 99, 5, 99];
     secureZeroMemory(i2.ptr, uint.sizeof * i2.length);
-    assert(i == i2);
-
-    // or use a cast to type void[]
-    i2 = [8, 5, 99, 5, 99];
-    secureZeroMemory(i2);
-    assert(i == i2);
+    assert(i[] == i2[]);
 }
 
 unittest

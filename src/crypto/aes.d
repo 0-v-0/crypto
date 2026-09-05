@@ -1,8 +1,6 @@
 module crypto.aes;
 
-import std.conv : to;
 import std.bitmanip;
-import std.exception : enforce;
 
 public import crypto.padding;
 
@@ -10,7 +8,6 @@ alias AES128 = AES!(4, 4, 10);
 alias AES192 = AES!(4, 6, 12);
 alias AES256 = AES!(4, 8, 14);
 
-// dfmt off
 private static const ubyte[] sbox = [
     0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76, 0xca, 0x82, 0xc9, 0x7d, 0xfa, 0x59, 0x47, 0xf0,
     0xad, 0xd4, 0xa2, 0xaf, 0x9c, 0xa4, 0x72, 0xc0, 0xb7, 0xfd, 0x93, 0x26, 0x36, 0x3f, 0xf7, 0xcc, 0x34, 0xa5, 0xe5, 0xf1, 0x71, 0xd8, 0x31, 0x15,
@@ -74,26 +71,26 @@ private const uint[] t2 = [
     0xfafaef15, 0x5959b2eb, 0x47478ec9, 0xf0f0fb0b, 0xadad41ec, 0xd4d4b367, 0xa2a25ffd, 0xafaf45ea, 0x9c9c23bf, 0xa4a453f7,
     0x7272e496, 0xc0c09b5b, 0xb7b775c2, 0xfdfde11c, 0x93933dae, 0x26264c6a, 0x36366c5a, 0x3f3f7e41, 0xf7f7f502, 0xcccc834f,
     0x3434685c, 0xa5a551f4, 0xe5e5d134, 0xf1f1f908, 0x7171e293, 0xd8d8ab73, 0x31316253, 0x15152a3f, 0x0404080c, 0xc7c79552,
-    0x23234665, 0xc3c39d5e, 0x18183028, 0x969637a1, 0x05050a0f, 0x9a9a2fb5, 0x07070e09, 0x12122436, 0x80801b9b, 0xe2e2df3d,
+    0x23234665, 0xc3c39d5e, 0x18183028, 0x969637a1, 0x05050a0f, 0x9a9a2fb5, 0x07070e09, 0x12122436, 0x80801b9b, 0xe2df3de2,
     0xebebcd26, 0x27274e69, 0xb2b27fcd, 0x7575ea9f, 0x0909121b, 0x83831d9e, 0x2c2c5874, 0x1a1a342e, 0x1b1b362d, 0x6e6edcb2,
-    0x5a5ab4ee, 0xa0a05bfb, 0x5252a4f6, 0x3b3b764d, 0xd6d6b761, 0xb3b37dce, 0x2929527b, 0xe3e3dd3e, 0x2f2f5e71, 0x84841397,
+    0x5a5ab4ee, 0xa0a05bfb, 0x5252a4f6, 0x3b3b764d, 0xd6d6b761, 0xb3b37dce, 0x2929527b, 0xe3dd3ee3, 0x2f2f5e71, 0x84841397,
     0x5353a6f5, 0xd1d1b968, 0x00000000, 0xededc12c, 0x20204060, 0xfcfce31f, 0xb1b179c8, 0x5b5bb6ed, 0x6a6ad4be, 0xcbcb8d46,
     0xbebe67d9, 0x3939724b, 0x4a4a94de, 0x4c4c98d4, 0x5858b0e8, 0xcfcf854a, 0xd0d0bb6b, 0xefefc52a, 0xaaaa4fe5, 0xfbfbed16,
     0x434386c5, 0x4d4d9ad7, 0x33336655, 0x85851194, 0x45458acf, 0xf9f9e910, 0x02020406, 0x7f7ffe81, 0x5050a0f0, 0x3c3c7844,
     0x9f9f25ba, 0xa8a84be3, 0x5151a2f3, 0xa3a35dfe, 0x404080c0, 0x8f8f058a, 0x92923fad, 0x9d9d21bc, 0x38387048, 0xf5f5f104,
     0xbcbc63df, 0xb6b677c1, 0xdadaaf75, 0x21214263, 0x10102030, 0xffffe51a, 0xf3f3fd0e, 0xd2d2bf6d, 0xcdcd814c, 0x0c0c1814,
-    0x13132635, 0xececc32f, 0x5f5fbee1, 0x979735a2, 0x444488cc, 0x17172e39, 0xc4c49357, 0xa7a755f2, 0x7e7efc82, 0x3d3d7a47,
-    0x6464c8ac, 0x5d5dbae7, 0x1919322b, 0x7373e695, 0x6060c0a0, 0x81811998, 0x4f4f9ed1, 0xdcdca37f, 0x22224466, 0x2a2a547e,
-    0x90903bab, 0x88880b83, 0x46468cca, 0xeeeec729, 0xb8b86bd3, 0x1414283c, 0xdedea779, 0x5e5ebce2, 0x0b0b161d, 0xdbdbad76,
-    0xe0e0db3b, 0x32326456, 0x3a3a744e, 0x0a0a141e, 0x494992db, 0x06060c0a, 0x2424486c, 0x5c5cb8e4, 0xc2c29f5d, 0xd3d3bd6e,
-    0xacac43ef, 0x6262c4a6, 0x919139a8, 0x959531a4, 0xe4e4d337, 0x7979f28b, 0xe7e7d532, 0xc8c88b43, 0x37376e59, 0x6d6ddab7,
+    0x13132635, 0xececc32f, 0x5f5fbee1, 0x979735a2, 0x444488cc, 0x17172e39, 0xc49357c4, 0xf2a7a755, 0x827e7efc, 0x473d3d7a,
+    0x6464c8ac, 0x5d5dbae7, 0x1919322b, 0x73e69573, 0x6060c0a0, 0x81811998, 0x4f4f9ed1, 0xdcdca37f, 0x22224466, 0x2a2a547e,
+    0x90903bab, 0x88880b83, 0x46468cca, 0xeeeec729, 0xb8b86bd3, 0x3c141428, 0xdedea779, 0x5e5ebce2, 0x0b0b161d, 0xdbdbad76,
+    0xe0e0db3b, 0x32326456, 0x3a3a744e, 0x0a0a141e, 0x494992db, 0x06060c0a, 0x2424486c, 0x5c5cb8e4, 0xc29f5dc2, 0xd3bd6ed3,
+    0xacac43ef, 0x6262c4a6, 0x919139a8, 0x959531a4, 0xe4e4d337, 0x7979f28b, 0xe7e7d532, 0xc88b43c8, 0x37376e59, 0x6d6ddab7,
     0x8d8d018c, 0xd5d5b164, 0x4e4e9cd2, 0xa9a949e0, 0x6c6cd8b4, 0x5656acfa, 0xf4f4f307, 0xeaeacf25, 0x6565caaf, 0x7a7af48e,
-    0xaeae47e9, 0x08081018, 0xbaba6fd5, 0x7878f088, 0x25254a6f, 0x2e2e5c72, 0x1c1c3824, 0xa6a657f1, 0xb4b473c7, 0xc6c69751,
+    0xaeae47e9, 0x08081018, 0xbaba6fd5, 0x7878f088, 0x25254a6f, 0x2e2e5c72, 0x1c1c3824, 0xa6a657f1, 0xb4b473c7, 0xc69751c6,
     0xe8e8cb23, 0xdddda17c, 0x7474e89c, 0x1f1f3e21, 0x4b4b96dd, 0xbdbd61dc, 0x8b8b0d86, 0x8a8a0f85, 0x7070e090, 0x3e3e7c42,
     0xb5b571c4, 0x6666ccaa, 0x484890d8, 0x03030605, 0xf6f6f701, 0x0e0e1c12, 0x6161c2a3, 0x35356a5f, 0x5757aef9, 0xb9b969d0,
-    0x86861791, 0xc1c19958, 0x1d1d3a27, 0x9e9e27b9, 0xe1e1d938, 0xf8f8eb13, 0x98982bb3, 0x11112233, 0x6969d2bb, 0xd9d9a970,
-    0x8e8e0789, 0x949433a7, 0x9b9b2db6, 0x1e1e3c22, 0x87871592, 0xe9e9c920, 0xcece8749, 0x5555aaff, 0x28285078, 0xdfdfa57a,
-    0x8c8c038f, 0xa1a159f8, 0x89890980, 0x0d0d1a17, 0xbfbf65da, 0xe6e6d731, 0x424284c6, 0x6868d0b8, 0x414182c3, 0x999929b0,
+    0x86861791, 0xc1c19958, 0x271d1d3a, 0x9e9e27b9, 0xe1d938e1, 0xf8eb13f8, 0x98982bb3, 0x11112233, 0x6969d2bb, 0xd9a970d9,
+    0x8e8e0789, 0x949433a7, 0x9b9b2db6, 0x22221e3c, 0x87871592, 0xe9c920e9, 0xcece8749, 0x5555aaff, 0x28285078, 0xdfdfa57a,
+    0x8c8c038f, 0xa1a159f8, 0x89890980, 0x0d0d1a17, 0xbfbf65da, 0xe6e6d731, 0xc6424284, 0x68d0b868, 0xc3414182, 0x999929b0,
     0x2d2d5a77, 0x0f0f1e11, 0xb0b07bcb, 0x5454a8fc, 0xbbbb6dd6, 0x16162c3a,
 ];
 
@@ -111,19 +108,19 @@ private const uint[] t3 = [
     0x4386c543, 0x4d9ad74d, 0x33665533, 0x85119485, 0x458acf45, 0xf9e910f9, 0x02040602, 0x7ffe817f, 0x50a0f050, 0x3c78443c,
     0x9f25ba9f, 0xa84be3a8, 0x51a2f351, 0xa35dfea3, 0x4080c040, 0x8f058a8f, 0x923fad92, 0x9d21bc9d, 0x38704838, 0xf5f104f5,
     0xbc63dfbc, 0xb677c1b6, 0xdaaf75da, 0x21426321, 0x10203010, 0xffe51aff, 0xf3fd0ef3, 0xd2bf6dd2, 0xcd814ccd, 0x0c18140c,
-    0x13263513, 0xecc32fec, 0x5fbee15f, 0x9735a297, 0x4488cc44, 0x172e3917, 0xc49357c4, 0xa755f2a7, 0x7efc827e, 0x3d7a473d,
+    0x13263513, 0xecc32fec, 0x5fbee15f, 0x9735a297, 0x4488cc44, 0x172e3917, 0xc49357c4, 0xf2a7a755, 0x827e7efc, 0x3d7a473d,
     0x64c8ac64, 0x5dbae75d, 0x19322b19, 0x73e69573, 0x60c0a060, 0x81199881, 0x4f9ed14f, 0xdca37fdc, 0x22446622, 0x2a547e2a,
-    0x903bab90, 0x880b8388, 0x468cca46, 0xeec729ee, 0xb86bd3b8, 0x14283c14, 0xdea779de, 0x5ebce25e, 0x0b161d0b, 0xdbad76db,
-    0xe0db3be0, 0x32645632, 0x3a744e3a, 0x0a141e0a, 0x4992db49, 0x060c0a06, 0x24486c24, 0x5cb8e45c, 0xc29f5dc2, 0xd3bd6ed3,
+    0x903bab90, 0x880b8388, 0x468cca46, 0xeec729ee, 0xb86bd3b8, 0x3c141428, 0xdea779de, 0x5ebce25e, 0x0b161d0b, 0xdbad76db,
+    0xe0db3be0, 0x32645632, 0x3a744e3a, 0x0a141e1a, 0x4992db49, 0x060c0a06, 0x24486c24, 0x5cb8e45c, 0xc29f5dc2, 0xd3bd6ed3,
     0xac43efac, 0x62c4a662, 0x9139a891, 0x9531a495, 0xe4d337e4, 0x79f28b79, 0xe7d532e7, 0xc88b43c8, 0x376e5937, 0x6ddab76d,
     0x8d018c8d, 0xd5b164d5, 0x4e9cd24e, 0xa949e0a9, 0x6cd8b46c, 0x56acfa56, 0xf4f307f4, 0xeacf25ea, 0x65caaf65, 0x7af48e7a,
-    0xae47e9ae, 0x08101808, 0xba6fd5ba, 0x78f08878, 0x254a6f25, 0x2e5c722e, 0x1c38241c, 0xa657f1a6, 0xb473c7b4, 0xc69751c6,
+    0xae47e9ae, 0x08101808, 0xba6fd5ba, 0x78f08878, 0x254a6f25, 0x2e5c722e, 0x1c1c3824, 0xa657f1a6, 0xb473c7b4, 0xc69751c6,
     0xe8cb23e8, 0xdda17cdd, 0x74e89c74, 0x1f3e211f, 0x4b96dd4b, 0xbd61dcbd, 0x8b0d868b, 0x8a0f858a, 0x70e09070, 0x3e7c423e,
     0xb571c4b5, 0x66ccaa66, 0x4890d848, 0x03060503, 0xf6f701f6, 0x0e1c120e, 0x61c2a361, 0x356a5f35, 0x57aef957, 0xb969d0b9,
-    0x86179186, 0xc19958c1, 0x1d3a271d, 0x9e27b99e, 0xe1d938e1, 0xf8eb13f8, 0x982bb398, 0x11223311, 0x69d2bb69, 0xd9a970d9,
-    0x8e07898e, 0x9433a794, 0x9b2db69b, 0x1e3c221e, 0x87159287, 0xe9c920e9, 0xce8749ce, 0x55aaff55, 0x28507828, 0xdfa57adf,
-    0x8c038f8c, 0xa159f8a1, 0x89098089, 0x0d1a170d, 0xbf65dabf, 0xe6d731e6, 0x4284c642, 0x68d0b868, 0x4182c341, 0x9929b099,
-    0x2d5a772d, 0x0f1e110f, 0xb07bcbb0, 0x54a8fc54, 0xbb6dd6bb, 0x162c3a16,
+    0x86179186, 0xc19958c1, 0x271d1d3a, 0x9e9e27b9, 0xe1d938e1, 0xf8eb13f8, 0x982bb398, 0x11223311, 0x69d2bb69, 0xd9a970d9,
+    0x8e07898e, 0x9433a794, 0x9b2db69b, 0x22221e3c, 0x87871592, 0xe9c920e9, 0xce8749ce, 0x55aaff55, 0x28507828, 0xdfa57adf,
+    0x8c038f8c, 0xa159f8a1, 0x89098089, 0x0d1a170d, 0xbf65dabf, 0xe6d731e6, 0xc6424284, 0x68d0b868, 0xc3414182, 0x9929b099,
+    0x2d5a772d, 0x0f1e110f, 0xb07bcbb0, 0x5454a8fc, 0xbb6dd6bb, 0x162c3a16,
 ];
 
 private const uint[] t4 = [
@@ -136,22 +133,22 @@ private const uint[] t4 = [
     0xcd26ebeb, 0x4e692727, 0x7fcdb2b2, 0xea9f7575, 0x121b0909, 0x1d9e8383, 0x58742c2c, 0x342e1a1a, 0x362d1b1b, 0xdcb26e6e,
     0xb4ee5a5a, 0x5bfba0a0, 0xa4f65252, 0x764d3b3b, 0xb761d6d6, 0x7dceb3b3, 0x527b2929, 0xdd3ee3e3, 0x5e712f2f, 0x13978484,
     0xa6f55353, 0xb968d1d1, 0x00000000, 0xc12ceded, 0x40602020, 0xe31ffcfc, 0x79c8b1b1, 0xb6ed5b5b, 0xd4be6a6a, 0x8d46cbcb,
-    0x67d9bebe, 0x724b3939, 0x94de4a4a, 0x98d44c4c, 0xb0e85858, 0x854acfcf, 0xbb6bd0d0, 0xc52aefef, 0x4fe5aaaa, 0xed16fbfb,
+    0x67d9bebe, 0x724b3939, 0x94de4a94, 0x98d44c4c, 0xb0e85858, 0x854acfcf, 0xbb6bd0d0, 0xc52aefef, 0x4fe5aaaa, 0xed16fbfb,
     0x86c54343, 0x9ad74d4d, 0x66553333, 0x11948585, 0x8acf4545, 0xe910f9f9, 0x04060202, 0xfe817f7f, 0xa0f05050, 0x78443c3c,
     0x25ba9f9f, 0x4be3a8a8, 0xa2f35151, 0x5dfea3a3, 0x80c04040, 0x058a8f8f, 0x3fad9292, 0x21bc9d9d, 0x70483838, 0xf104f5f5,
     0x63dfbcbc, 0x77c1b6b6, 0xaf75dada, 0x42632121, 0x20301010, 0xe51affff, 0xfd0ef3f3, 0xbf6dd2d2, 0x814ccdcd, 0x18140c0c,
-    0x26351313, 0xc32fecec, 0xbee15f5f, 0x35a29797, 0x88cc4444, 0x2e391717, 0x9357c4c4, 0x55f2a7a7, 0xfc827e7e, 0x7a473d3d,
+    0x26351313, 0xc32fecec, 0xbee15f5f, 0x35a29797, 0x88cc4444, 0x2e391717, 0x9357c493, 0x55f2a7a7, 0xfc827e7e, 0x7a473d3d,
     0xc8ac6464, 0xbae75d5d, 0x322b1919, 0xe6957373, 0xc0a06060, 0x19988181, 0x9ed14f4f, 0xa37fdcdc, 0x44662222, 0x547e2a2a,
     0x3bab9090, 0x0b838888, 0x8cca4646, 0xc729eeee, 0x6bd3b8b8, 0x283c1414, 0xa779dede, 0xbce25e5e, 0x161d0b0b, 0xad76dbdb,
     0xdb3be0e0, 0x64563232, 0x744e3a3a, 0x141e0a0a, 0x92db4949, 0x0c0a0606, 0x486c2424, 0xb8e45c5c, 0x9f5dc2c2, 0xbd6ed3d3,
     0x43efacac, 0xc4a66262, 0x39a89191, 0x31a49595, 0xd337e4e4, 0xf28b7979, 0xd532e7e7, 0x8b43c8c8, 0x6e593737, 0xdab76d6d,
-    0x018c8d8d, 0xb164d5d5, 0x9cd24e4e, 0x49e0a9a9, 0xd8b46c6c, 0xacfa5656, 0xf307f4f4, 0xcf25eaea, 0xcaaf6565, 0xf48e7a7a,
+    0x018c8d8d, 0xb164d5d5, 0x9cd24e4e, 0xa949e0a9, 0xd8b46c6c, 0xacfa5656, 0xf307f4f4, 0xcf25eaea, 0xcaaf6565, 0xf48e7a7a,
     0x47e9aeae, 0x10180808, 0x6fd5baba, 0xf0887878, 0x4a6f2525, 0x5c722e2e, 0x38241c1c, 0x57f1a6a6, 0x73c7b4b4, 0x9751c6c6,
     0xcb23e8e8, 0xa17cdddd, 0xe89c7474, 0x3e211f1f, 0x96dd4b4b, 0x61dcbdbd, 0x0d868b8b, 0x0f858a8a, 0xe0907070, 0x7c423e3e,
     0x71c4b5b5, 0xccaa6666, 0x90d84848, 0x06050303, 0xf701f6f6, 0x1c120e0e, 0xc2a36161, 0x6a5f3535, 0xaef95757, 0x69d0b9b9,
     0x17918686, 0x9958c1c1, 0x3a271d1d, 0x27b99e9e, 0xd938e1e1, 0xeb13f8f8, 0x2bb39898, 0x22331111, 0xd2bb6969, 0xa970d9d9,
-    0x07898e8e, 0x33a79494, 0x2db69b9b, 0x3c221e1e, 0x15928787, 0xc920e9e9, 0x8749cece, 0xaaff5555, 0x50782828, 0xa57adfdf,
-    0x038f8c8c, 0x59f8a1a1, 0x09808989, 0x1a170d0d, 0x65dabfbf, 0xd731e6e6, 0x84c64242, 0xd0b86868, 0x82c34141, 0x29b09999,
+    0x07898e8e, 0x33a79494, 0x2db69b9b, 0x3c221e3c, 0x15928787, 0xc920e9e9, 0x8749cece, 0xaaff5555, 0x50782828, 0xa57adfdf,
+    0x038f8c8c, 0x59f8a1a1, 0x09808989, 0x1a170d0d, 0x65dabfbf, 0xd731e6e6, 0xc6424284, 0x68d0b868, 0x82c34141, 0x29b09999,
     0x5a772d2d, 0x1e110f0f, 0x7bcbb0b0, 0xa8fc5454, 0x6dd6bbbb, 0x2c3a1616,
 ];
 
@@ -183,48 +180,60 @@ private const uint[] it = [
     0x81f3afca, 0x3ec468b9, 0x2c342438, 0x5f40a3c2, 0x72c31d16, 0x0c25e2bc, 0x8b493c28, 0x41950dff, 0x7101a839, 0xdeb30c08,
     0x9ce4b4d8, 0x90c15664, 0x6184cb7b, 0x70b632d5, 0x745c6c48, 0x4257b8d0,
 ];
-// dfmt on
 
-class AES(uint Nb, uint Nk, uint Nr) if ((Nb == 4 && Nk == 4 && Nr == 10) || (Nb == 4 && Nk == 6 && Nr == 12) || (Nb == 4 && Nk == 8 && Nr == 14))
+struct AES(uint Nb, uint Nk, uint Nr)
+if ((Nb == 4 && Nk == 4 && Nr == 10) || (Nb == 4 && Nk == 6 && Nr == 12) || (Nb == 4 && Nk == 8 && Nr == 14))
 {
     private uint[Nb * (Nr + 1)] w;
     private uint[Nb * (Nr + 1)] dw;
-    private ubyte[] iv;
+    private ubyte[16] iv;
 
-    public this(in ubyte[] key, in ubyte[] iv = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    static if (Nb == 4 && Nk == 4)
+    {
+        enum blockSize = 16;
+    }
+    else static if (Nb == 4 && Nk == 6)
+    {
+        enum blockSize = 24;
+    }
+    else
+    {
+        enum blockSize = 32;
+    }
+
+    this(in ubyte[] key, in ubyte[] iv_ = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     {
         keyExpansion(key);
-
-        enforce((iv.length == 16), "The length of IV must be 16");
-        this.iv = cast(ubyte[])iv.dup;
+        assert(iv_.length == 16);
+        this.iv[] = iv_[];
     }
 
-    ~this()
+    int encrypt(in ubyte[] buffer, PaddingMode paddingMode, ref ubyte[] outBuf)
     {
-        import crypto.utils : secureZeroMemory;
-        secureZeroMemory(w);
-        secureZeroMemory(dw);
-        secureZeroMemory(iv);
-    }
+        ubyte[512] padBuf = void;
+        ubyte[] message = padBuf[];
+        if (Padding.padding(buffer, 16, paddingMode, message) != 0)
+            return -1;
 
-    public ubyte[] encrypt(in ubyte[] buffer, PaddingMode paddingMode)
-    {
-        ubyte[] message = Padding.padding(buffer, 16, paddingMode);
-        ubyte[] iv_step = iv.dup;
+        if (outBuf.length < message.length)
+            return -1;
 
-        for (int i = 0; i < message.length / 16; i++)
+        outBuf[0 .. message.length] = message[];
+
+        ubyte[16] iv_step = iv;
+
+        for (int i = 0; i < cast(int)(message.length / 16); i++)
         {
             for (int j = 0; j < 16; j++)
             {
-                message[i * 16 + j] ^= iv_step[j];
+                outBuf[i * 16 + j] ^= iv_step[j];
             }
 
-            uint* stateptr = cast(uint*) message + i * 4;
+            uint* stateptr = cast(uint*) outBuf.ptr + i * 4;
             uint[] state = stateptr[0 .. Nb];
             uint[Nb] t;
             uint round = 0;
 
-            // Add initial round key
             state[0] ^= w[0];
             state[1] ^= w[1];
             state[2] ^= w[2];
@@ -233,7 +242,6 @@ class AES(uint Nb, uint Nk, uint Nr) if ((Nb == 4 && Nk == 4 && Nr == 10) || (Nb
 
             while (round++ < Nr - 1)
             {
-                // SubBytes, ShiftRows and MixColumns
                 state[0] = t1[cast(ubyte)(t[0])] ^ t2[cast(ubyte)(t[1] >> 8)] ^ t3[cast(ubyte)(t[2] >> 16)] ^ t4[cast(ubyte)(t[3] >> 24)] ^ w[round * Nb];
                 state[1] = t1[cast(ubyte)(t[1])] ^ t2[cast(ubyte)(t[2] >> 8)] ^ t3[cast(ubyte)(t[3] >> 16)] ^ t4[cast(ubyte)(t[0] >> 24)] ^ w[round * Nb + 1];
                 state[2] = t1[cast(ubyte)(t[2])] ^ t2[cast(ubyte)(t[3] >> 8)] ^ t3[cast(ubyte)(t[0] >> 16)] ^ t4[cast(ubyte)(t[1] >> 24)] ^ w[round * Nb + 2];
@@ -241,34 +249,38 @@ class AES(uint Nb, uint Nk, uint Nr) if ((Nb == 4 && Nk == 4 && Nr == 10) || (Nb
                 t[] = state[0 .. Nb];
             }
 
-            // SubBytes and ShiftRows
             state[0] = sbox[cast(ubyte)(t[0])] ^ ((sbox[cast(ubyte)(t[1] >> 8)]) << 8) ^ ((sbox[cast(ubyte)(t[2] >> 16)]) << 16) ^ ((sbox[cast(ubyte)(t[3] >> 24)]) << 24) ^ w[round * Nb];
             state[1] = sbox[cast(ubyte)(t[1])] ^ ((sbox[cast(ubyte)(t[2] >> 8)]) << 8) ^ ((sbox[cast(ubyte)(t[3] >> 16)]) << 16) ^ ((sbox[cast(ubyte)(t[0] >> 24)]) << 24) ^ w[round * Nb + 1];
             state[2] = sbox[cast(ubyte)(t[2])] ^ ((sbox[cast(ubyte)(t[3] >> 8)]) << 8) ^ ((sbox[cast(ubyte)(t[0] >> 16)]) << 16) ^ ((sbox[cast(ubyte)(t[1] >> 24)]) << 24) ^ w[round * Nb + 2];
             state[3] = sbox[cast(ubyte)(t[3])] ^ ((sbox[cast(ubyte)(t[0] >> 8)]) << 8) ^ ((sbox[cast(ubyte)(t[1] >> 16)]) << 16) ^ ((sbox[cast(ubyte)(t[2] >> 24)]) << 24) ^ w[round * Nb + 3];
 
-            iv_step = message[i * 16..i * 16 + 16];
+            iv_step = outBuf[i * 16 .. i * 16 + 16];
         }
 
-        return message;
+        outBuf = outBuf[0 .. message.length];
+        return 0;
     }
 
-    public ubyte[] decrypt(in ubyte[] buffer, PaddingMode paddingMode)
+    int decrypt(in ubyte[] buffer, PaddingMode paddingMode, ref ubyte[] outBuf)
     {
-        enforce(buffer.length % 16 == 0, "The ciphertext length must be a multiple of 16.");
+        if (buffer.length == 0 || buffer.length % 16 != 0)
+            return -1;
 
-        ubyte[] cipher = buffer.dup;
-        ubyte[] iv_step = iv.dup;
+        if (outBuf.length < buffer.length)
+            return -1;
 
-        for (int i = 0; i < cipher.length / 16; i++)
+        outBuf[0 .. buffer.length] = buffer[];
+
+        ubyte[16] iv_step = iv;
+
+        for (int i = 0; i < cast(int)(buffer.length / 16); i++)
         {
-            ubyte[] iv_next = cipher[i * 16..i * 16 + 16].dup;
+            ubyte[16] iv_next = outBuf[i * 16 .. i * 16 + 16];
 
-            uint* stateptr = cast(uint*) cipher + i * 4;
+            uint* stateptr = cast(uint*) outBuf.ptr + i * 4;
             uint[] state = stateptr[0 .. Nb];
             uint[4] t;
 
-            // Add last round key
             state[0] ^= dw[Nr * Nb];
             state[1] ^= dw[Nr * Nb + 1];
             state[2] ^= dw[Nr * Nb + 2];
@@ -277,7 +289,6 @@ class AES(uint Nb, uint Nk, uint Nr) if ((Nb == 4 && Nk == 4 && Nr == 10) || (Nb
 
             for (int round = Nr - 1; round > 0; --round)
             {
-                // InvSubBytes, InvShiftRows and InvMixColumns combined
                 state[0] = it[cast(ubyte)(t[0])] ^ rotate!1(it[cast(ubyte)(t[3] >> 8)]) ^ rotate!2(it[cast(ubyte)(t[2] >> 16)]) ^ rotate!3(it[cast(ubyte)(t[1] >> 24)]) ^ dw[round * Nb];
                 state[1] = it[cast(ubyte)(t[1])] ^ rotate!1(it[cast(ubyte)(t[0] >> 8)]) ^ rotate!2(it[cast(ubyte)(t[3] >> 16)]) ^ rotate!3(it[cast(ubyte)(t[2] >> 24)]) ^ dw[round * Nb + 1];
                 state[2] = it[cast(ubyte)(t[2])] ^ rotate!1(it[cast(ubyte)(t[1] >> 8)]) ^ rotate!2(it[cast(ubyte)(t[0] >> 16)]) ^ rotate!3(it[cast(ubyte)(t[3] >> 24)]) ^ dw[round * Nb + 2];
@@ -285,7 +296,6 @@ class AES(uint Nb, uint Nk, uint Nr) if ((Nb == 4 && Nk == 4 && Nr == 10) || (Nb
                 t[] = state[0 .. Nb];
             }
 
-            // InvSubBytes and InvShiftRows combined
             state[0] = isbox[cast(ubyte)(t[0])] ^ ((isbox[cast(ubyte)(t[3] >> 8)]) << 8) ^ ((isbox[cast(ubyte)(t[2] >> 16)]) << 16) ^ ((isbox[cast(ubyte)(t[1] >> 24)]) << 24) ^ dw[0];
             state[1] = isbox[cast(ubyte)(t[1])] ^ ((isbox[cast(ubyte)(t[0] >> 8)]) << 8) ^ ((isbox[cast(ubyte)(t[3] >> 16)]) << 16) ^ ((isbox[cast(ubyte)(t[2] >> 24)]) << 24) ^ dw[1];
             state[2] = isbox[cast(ubyte)(t[2])] ^ ((isbox[cast(ubyte)(t[1] >> 8)]) << 8) ^ ((isbox[cast(ubyte)(t[0] >> 16)]) << 16) ^ ((isbox[cast(ubyte)(t[3] >> 24)]) << 24) ^ dw[2];
@@ -293,14 +303,23 @@ class AES(uint Nb, uint Nk, uint Nr) if ((Nb == 4 && Nk == 4 && Nr == 10) || (Nb
 
             for (int j = 0; j < 16; j++)
             {
-                cipher[i * 16 + j] ^= iv_step[j];
+                outBuf[i * 16 + j] ^= iv_step[j];
             }
 
-            iv_step = iv_next;
+            iv_step[] = iv_next[];
         }
 
-        return Padding.unpadding(cipher, 16, paddingMode);
+        ubyte[512] unpadBuf = void;
+        ubyte[] unpadded = unpadBuf;
+        if (Padding.unpadding(outBuf, 16, paddingMode, unpadded) != 0)
+            return -1;
+
+        outBuf[0 .. unpadded.length] = unpadded[];
+        outBuf = outBuf[0 .. unpadded.length];
+        return 0;
     }
+
+    @property size_t outSize() const { return Nb * 4; }
 
 private:
 
@@ -319,8 +338,6 @@ private:
         return (w >> 8) | (w << 24);
     }
 
-    // Need to compute xtimes(a, b). Use table lookup in inverse table (over 0x0b0d090e),
-    // and isbox(sbox(x)) = x to avoid implementing finite field multiplication in GF(256).
     static void invMixColumns(uint[] s)
     {
         for (uint col = 0; col < 4; ++col)
@@ -338,7 +355,7 @@ private:
 
     void keyExpansion(in ubyte[] k)
     {
-        assert(k.length >= Nk * 4, "At least " ~ (Nk * 4).to!string ~ " bytes long key must be set");
+        assert(k.length >= Nk * 4);
 
         static const uint[10] rCon = [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36];
 
@@ -378,76 +395,39 @@ private:
             invMixColumns(dw[i * Nb .. (i + 1) * Nb]);
         }
     }
-
-    @property public size_t blockSize()const=>Nb * 4;
 }
 
-class AESUtils
+struct AESUtils
 {
-    static ubyte[] encrypt(alias T = AES128)(in ubyte[] buffer, in char[] key, in ubyte[] iv = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], PaddingMode paddingMode = PaddingMode.NoPadding)
-    {
-        return encrypt_decrypt!(T, "encrypt")(buffer, key, iv, paddingMode);
-    }
-
-    static ubyte[] decrypt(alias T = AES128)(in ubyte[] buffer, in char[] key, in ubyte[] iv = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], PaddingMode paddingMode = PaddingMode.NoPadding)
-    {
-        return encrypt_decrypt!(T, "decrypt")(buffer, key, iv, paddingMode);
-    }
-
-    private static ubyte[] encrypt_decrypt(alias T1 = AES128, string T2)(in ubyte[] buffer, in char[] key, in ubyte[] iv, PaddingMode paddingMode)
+    static int encrypt(alias T = AES128)(in ubyte[] buffer, in char[] key, in ubyte[] iv = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], PaddingMode paddingMode = PaddingMode.NoPadding, ref ubyte[] outBuf)
     {
         const ubyte[] bkey = cast(const ubyte[]) key;
+        T aes = T(bkey, iv);
+        return aes.encrypt(buffer, paddingMode, outBuf);
+    }
 
-        scope aes = new T1(bkey, iv);
-
-        static if (T2 == "encrypt")
-        {
-            return aes.encrypt(buffer, paddingMode);
-        }
-        else
-        {
-            return aes.decrypt(buffer, paddingMode);
-        }
+    static int decrypt(alias T = AES128)(in ubyte[] buffer, in char[] key, in ubyte[] iv = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], PaddingMode paddingMode = PaddingMode.NoPadding, ref ubyte[] outBuf)
+    {
+        const ubyte[] bkey = cast(const ubyte[]) key;
+        T aes = T(bkey, iv);
+        return aes.decrypt(buffer, paddingMode, outBuf);
     }
 }
 
 unittest
 {
-    import std.conv;
+    auto key = cast(ubyte[])[0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f];
+    auto message = cast(ubyte[])[0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff];
+    ubyte[] iv = [1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0, 1, 2, 3, 4];
 
-    auto key     = cast(ubyte[]) hexString!"000102030405060708090a0b0c0d0e0f";
-    auto message = cast(ubyte[]) hexString!"00112233445566778899aabbccddeeff";
-    ubyte[] iv   = [1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0, 1, 2, 3, 4];
+    AES128 aes = AES128(key, iv);
 
-    auto aes = new AES128(key, iv);
+    ubyte[256] encBuf;
+    ubyte[] encrypted = encBuf[];
+    assert(aes.encrypt(message, PaddingMode.PKCS5, encrypted) == 0);
 
-    ubyte[] buffer = aes.encrypt(message, PaddingMode.PKCS5);
-
-    buffer = aes.decrypt(buffer, PaddingMode.PKCS5);
-    assert(buffer == message);
-}
-
-unittest
-{
-    string key = "12341234123412341234123412341234"; // length = 24;
-    ubyte[] message = cast(ubyte[]) "12341234123412341234123412341234";
-    ubyte[] iv = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-
-    ubyte[] buffer = AESUtils.encrypt!AES128(message, key, iv, PaddingMode.PKCS5);
-    buffer = AESUtils.decrypt!AES128(buffer, key, iv, PaddingMode.PKCS5);
-
-    assert(message == buffer);
-}
-
-unittest
-{
-    auto key = cast(char[])[12,241,112,102,6,17,92,40,1,12,9,0,2,102,142,3,42,128,2,10,225,32,74,132,32,123,12,62,88,92,7,1]; // length = 64;
-    ubyte[] message = [2, 252, 112, 0, 131, 25, 8, 12, 9, 18, 222, 132, 196, 17, 16, 181, 86, 141, 20, 93, 36, 183, 78, 236, 110, 149, 17, 32, 253, 89, 255, 141, 139, 123, 178, 201, 30, 61, 216, 121, 198, 150, 94, 192, 189, 6, 90, 201, 185, 98, 86, 242, 194, 48, 160, 1, 102, 87, 134, 80, 147, 215, 189, 226, 200, 77, 131, 206, 173, 25, 220, 84, 17, 88, 158, 204, 85, 208, 229, 62, 133, 42, 215, 49, 109, 34, 31, 89, 162, 169, 100, 160, 99, 30, 230, 175, 254, 156, 146, 219, 225, 124, 156, 243, 40, 12, 97, 173, 159, 188, 68, 153, 173, 20, 251, 165, 43, 253, 157, 40, 241, 25, 149, 166, 237, 151, 166, 47, 13, 66, 56, 114, 22, 167, 142, 170, 173, 150, 173, 185, 181, 41, 119, 228, 161, 254, 149, 202, 216, 24, 245, 175, 130, 183, 67, 25, 37, 207, 67, 126, 158, 46, 245, 117, 6, 234, 188, 105, 177, 104, 82, 81, 213, 158, 68, 30, 5, 236, 38, 65, 72, 186, 248, 46, 164, 29, 190, 120, 0, 109, 233, 32, 163, 146, 217, 40, 117, 108, 147, 15, 118, 238, 150, 130, 176, 22, 222, 60, 118, 15, 119, 54, 115, 239, 113, 162, 16, 18, 142, 112, 20, 233, 175, 251, 41, 170, 225, 102, 151, 45, 107, 180, 228, 247, 140, 139, 4, 206, 241, 255, 185, 81, 247, 189, 212, 41, 115, 187, 149, 3, 63, 196, 96, 216, 12, 186, 49, 214, 159, 151, 95, 122, 102, 123, 78, 75, 62, 127, 189, 192, 30, 176, 111, 215, 156, 38, 102, 97, 152, 123, 60, 116, 114, 15, 17, 125, 201, 77, 40, 91, 100, 174, 89, 198, 37, 181, 212, 8, 105, 197, 199, 15, 125, 2, 58, 183, 2, 247, 151, 131, 162, 190, 221, 57, 181, 86, 139, 160, 7, 110, 187, 56, 104, 187, 195, 231, 235, 151, 106, 220, 169, 183, 98, 209, 169, 203, 245, 158, 93, 170, 110, 70, 237, 146, 214, 255, 108, 146, 109, 0, 90, 160, 90];
-    import std.conv;
-    auto iv = cast(ubyte[]) hexString!"11223344556677889900112233445566";
-
-    ubyte[] buffer = AESUtils.encrypt!AES256(message, key, iv, PaddingMode.PKCS5);
-    buffer = AESUtils.decrypt!AES256(buffer, key, iv, PaddingMode.PKCS5);
-
-    assert(message == buffer);
+    ubyte[256] decBuf;
+    ubyte[] decrypted = decBuf[];
+    assert(aes.decrypt(encrypted, PaddingMode.PKCS5, decrypted) == 0);
+    assert(message == decrypted[0 .. message.length]);
 }

@@ -1,5 +1,12 @@
 module crypto.base58;
 
+version (D_BetterC)
+{
+    // Base58 requires GC (std.bigint, std.conv), not available in betterC
+}
+else
+{
+
 import std.bigint;
 import std.conv;
 
@@ -143,4 +150,5 @@ unittest
     string en = Base58.encode(data);
     auto de = Base58.decode(en);
     assert(data == de);
+}
 }

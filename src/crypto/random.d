@@ -1,28 +1,19 @@
 module crypto.random;
 
 import std.traits : isIntegral;
-import std.random;
 
-version (CRuntime_Bionic) version = SecureARC4Random; // ChaCha20
-version (OSX) version = SecureARC4Random; // AES
-version (OpenBSD) version = SecureARC4Random; // ChaCha20
-version (NetBSD) version = SecureARC4Random; // ChaCha20
-//version (FreeBSD) version = SecureARC4Random; // ARC4 before FreeBSD 12; ChaCha20 in FreeBSD 12.
+version (CRuntime_Bionic) version = SecureARC4Random;
+version (OSX) version = SecureARC4Random;
+version (OpenBSD) version = SecureARC4Random;
+version (NetBSD) version = SecureARC4Random;
 
 version (SecureARC4Random)
 {
     private extern(C) uint arc4random() @nogc nothrow @safe;
     private extern(C) uint arc4random_uniform(uint upperBound) @nogc nothrow @safe;
 
-    /++ Cryptographically secure source of random numbers. Not available on all platforms. +/
     struct ARC4RandomGenerator
     {
-        /++
-        Params:
-            min = min inclusive
-            max = max inclusive
-        Returns: `x` such that `min <= x <= max`
-        +/
         T next(T = uint)(T min = T.min, T max = T.max) if (isIntegral!T)
         {
             if (min == T.min && max == T.max)
@@ -31,44 +22,38 @@ version (SecureARC4Random)
         }
     }
 
-    __gshared ARC4RandomGenerator rnd; // Can be global because it has no mutable state.
+    __gshared ARC4RandomGenerator rnd;
 }
 else version (Windows)
 {
-    /++ Cryptographically secure source of random numbers. Not available on all platforms. +/
     struct CryptGenRandomGenerator
     {
         import core.sys.windows.wincrypt;
 
-        __gshared private HCRYPTPROV hProvider;
-
+        private __gshared HCRYPTPROV hProvider;
         private uint[32] buffer;
         private uint pos = buffer.length;
 
-        static this()
+        static int init()
         {
             if (!hProvider)
                 if (!CryptAcquireContextW(&hProvider, null, null, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT | CRYPT_SILENT))
                     if (!CryptAcquireContextA(&hProvider, null, null, PROV_RSA_FULL, CRYPT_NEWKEYSET | CRYPT_SILENT))
-                        throw new Error("CryptAcquireContext failed");
+                        return -1;
+            return 0;
         }
 
-        /++
-        Params:
-            min = min inclusive
-            max = max inclusive
-        Returns: `x` such that `min <= x <= max`
-        +/
         T next(T = uint)(T min = T.min, T max = T.max) if (isIntegral!T)
         {
-            return uniform!("[]", T, T)(min, max, this);
+            if (min == T.min && max == T.max)
+                return cast(T) front();
+            uint range = max - min;
+            uint result;
+            do {
+                result = front();
+            } while (result > uint.max - (uint.max % range) - 1);
+            return cast(T) (min + result % range);
         }
-
-        // Stuff to make this work with std.random:
-        enum min = uint.min;
-        enum max = uint.max;
-        enum isUniformRandom = true;
-        enum empty = false;
 
         uint front() @nogc nothrow @trusted
         {
@@ -76,7 +61,6 @@ else version (Windows)
             {
                 while (!CryptGenRandom(hProvider, buffer.sizeof, cast(ubyte*) &buffer))
                 {
-                    // Repeat until successful.
                 }
                 pos = 0;
             }
@@ -89,28 +73,22 @@ else version (Windows)
         }
     }
 
-    static CryptGenRandomGenerator rnd; // Thread-local because it has a mutable buffer.
+    static CryptGenRandomGenerator rnd;
 }
 else version (Posix)
 {
     version (linux)
     {
-        // getentropy available on Linux 3.17 and later.
-        // http://www.man7.org/linux/man-pages/man3/getentropy.3.html
         import core.sys.linux.dlfcn : dlsym, RTLD_DEFAULT;
         private enum maybeHasGetEntropy = true;
     }
     else version (FreeBSD)
     {
-        // getentropy available on FreeBSD 12 and later.
-        // https://www.freebsd.org/cgi/man.cgi?query=getentropy&sektion=3&manpath=FreeBSD+12.0-stable
         import core.sys.freebsd.dlfcn : dlsym, RTLD_DEFAULT;
         private enum maybeHasGetEntropy = true;
     }
     else version (Solaris)
     {
-        // getentropy available on Solaris 11.3 and later.
-        // https://docs.oracle.com/cd/E86824_01/html/E54765/getentropy-2.html#REFMAN2getentropy-2
         import core.sys.solaris.dlfcn : dlsym, RTLD_DEFAULT;
         private enum maybeHasGetEntropy = true;
     }
@@ -119,39 +97,43 @@ else version (Posix)
         private enum maybeHasGetEntropy = false;
     }
 
-    /++ Cryptographically secure source of random numbers. Not available on all platforms. +/
     struct PosixRandomGenerator
     {
-        private uint[32] buffer; // Fill using `getentropy` if possible. Otherwise fill using /dev/urandom.
+        private uint[32] buffer;
         private uint pos = buffer.length;
 
         static if (maybeHasGetEntropy)
         {
             private alias GetEntropyFn = extern(C) int function(scope void*, size_t) @nogc nothrow @system;
-            private __gshared GetEntropyFn getentropy; // If unavailable, null.
-            shared static this()
+            private __gshared GetEntropyFn getentropy;
+
+            static int init()
             {
                 getentropy = cast(GetEntropyFn) dlsym(RTLD_DEFAULT, "getentropy");
+                return 0;
             }
+
             static assert(buffer.sizeof <= 256, "buffer must be no more than 256 bytes for use with getentropy");
         }
-
-        /++
-        Params:
-            min = min inclusive
-            max = max inclusive
-        Returns: `x` such that `min <= x <= max`
-        +/
-        T next(T = uint)(T min = T.min, T max = T.max) if (isIntegral!T)
+        else
         {
-            return uniform!("[]", T, T)(min, max, this);
+            static int init()
+            {
+                return 0;
+            }
         }
 
-        // Stuff to make this work with std.random:
-        enum min = uint.min;
-        enum max = uint.max;
-        enum isUniformRandom = true;
-        enum empty = false;
+        T next(T = uint)(T min = T.min, T max = T.max) if (isIntegral!T)
+        {
+            if (min == T.min && max == T.max)
+                return cast(T) front();
+            uint range = max - min;
+            uint result;
+            do {
+                result = front();
+            } while (result > uint.max - (uint.max % range) - 1);
+            return cast(T) (min + result % range);
+        }
 
         uint front() @trusted
         {
@@ -178,24 +160,18 @@ else version (Posix)
 
         private void fillBufferFromDevUrandom()
         {
-            import core.stdc.errno : errno, EAGAIN, EINTR;//, EWOULDBLOCK;
+            import core.stdc.errno : errno, EAGAIN, EINTR;
             import core.sys.posix.fcntl : open, O_RDONLY;
             import core.sys.posix.unistd : close, read;
 
-            static if (maybeHasGetEntropy)
-                pragma(inline, false);
-
-            // Open file descriptor.
             int fd;
             while (-1 == (fd = open("/dev/urandom", O_RDONLY)))
             {
-                import std.exception : ErrnoException;
                 if (errno != EAGAIN && errno != EINTR)
-                    throw new ErrnoException("Error opening /dev/urandom");
+                    return;
             }
             scope(exit) close(fd);
 
-            // Read from /dev/urandom.
             ubyte* ptr = cast(ubyte*) buffer.ptr;
             size_t remaining = buffer.sizeof;
             do {
@@ -206,39 +182,44 @@ else version (Posix)
                 }
                 else
                 {
-                    import std.exception : ErrnoException;
-                    if (errno != EAGAIN && errno != EINTR/* && errno != EWOULDBLOCK*/)
-                        throw new ErrnoException("Error reading from /dev/urandom");
+                    if (errno != EAGAIN && errno != EINTR)
+                        return;
                 }
             } while (remaining > 0);
         }
     }
 
-    static PosixRandomGenerator rnd; // Thread-local because it has a mutable buffer.
+    static PosixRandomGenerator rnd;
 }
 else
 {
-    /++ Fast but cryptographically insecure source of random numbers. +/
     struct InsecureRandomGenerator
     {
-        private static Mt19937 generator;
+        private ulong state;
 
-        static this()
+        static int init()
         {
-            generator.seed(unpredictableSeed);
+            state = 0x853c49e6748fea9b;
+            return 0;
         }
 
-        /++
-        Params:
-            min = min inclusive
-            max = max inclusive
-        Returns: `x` such that `min <= x <= max`
-        +/
+        uint nextUint() @nogc nothrow @safe
+        {
+            ulong x = state;
+            x ^= x >> 12;
+            x ^= x << 25;
+            x ^= x >> 27;
+            state = x;
+            return cast(uint)((x * 0x2545f4914f6cdd1d) >> 32);
+        }
+
         T next(T = uint)(T min = T.min, T max = T.max) if (isIntegral!T)
         {
-            return uniform!("[]", T, T, typeof(generator))(min, max, generator);
+            if (min == T.min && max == T.max)
+                return cast(T) nextUint();
+            return cast(T) (min + nextUint() % (1U + max - min));
         }
     }
 
-    __gshared InsecureRandomGenerator rnd; // Can be global because it has no mutable state.
+    __gshared InsecureRandomGenerator rnd;
 }
